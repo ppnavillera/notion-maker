@@ -1,0 +1,248 @@
+"use client";
+
+import { useState, useEffect, useMemo } from "react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+import { AlertCircle, CheckCircle2, Loader2, UploadCloud } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  getDatabaseSchema,
+  bulkUploadToNotion,
+  type NotionSchema,
+} from "@/lib/notion-service";
+import { toast } from "sonner";
+import { useAppStore } from "@/lib/store";
+
+interface PreviewTableProps {
+  data: any[];
+  onReset: () => void;
+}
+
+export function PreviewTable({ data, onReset }: PreviewTableProps) {
+  const { notionKey, databaseId } = useAppStore();
+  const [schema, setSchema] = useState<NotionSchema | null>(null);
+  const [isLoadingSchema, setIsLoadingSchema] = useState(false);
+  const [mapping, setMapping] = useState<Record<string, string>>({});
+
+  const [isUploading, setIsUploading] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [uploadStatus, setUploadStatus] = useState<{
+    total: number;
+    success: number;
+    failed: number;
+  } | null>(null);
+
+  // Extract columns from first item
+  const columns = useMemo(() => {
+    return data.length > 0 ? Object.keys(data[0]) : [];
+  }, [data]);
+
+  // Auto-map if names match
+  useEffect(() => {
+    if (schema && columns.length > 0) {
+      const newMapping: Record<string, string> = {};
+      columns.forEach((col) => {
+        // Find property with same name (case-insensitive)
+        const match = Object.values(schema).find(
+          (p) => p.name.toLowerCase() === col.toLowerCase()
+        );
+        if (match) {
+          newMapping[col] = match.name;
+        }
+      });
+      setMapping((prev) => ({ ...prev, ...newMapping }));
+    }
+  }, [schema, columns]);
+
+  const handleFetchSchema = async () => {
+    if (!notionKey || !databaseId) {
+      toast.error("Notion API Key와 Database ID를 설정해주세요.");
+      return;
+    }
+
+    setIsLoadingSchema(true);
+    try {
+      const fetchedSchema = await getDatabaseSchema(databaseId, notionKey);
+      setSchema(fetchedSchema);
+      toast.success("데이터베이스 스키마를 불러왔습니다.");
+    } catch (error: any) {
+      toast.error(`스키마 로드 실패: ${error.message}`);
+    } finally {
+      setIsLoadingSchema(false);
+    }
+  };
+
+  const handleUpload = async () => {
+    if (!schema) {
+      toast.error("먼저 데이터베이스 스키마를 불러와주세요.");
+      return;
+    }
+
+    // Check if any mapping exists
+    if (Object.keys(mapping).length === 0) {
+      toast.warning("매핑된 컬럼이 없습니다. 계속하시겠습니까?");
+      // In real app, might want confirmation. Proceeding for now.
+    }
+
+    setIsUploading(true);
+    setProgress(0);
+    setUploadStatus({ total: data.length, success: 0, failed: 0 });
+
+    try {
+      await bulkUploadToNotion(
+        data,
+        mapping,
+        schema,
+        databaseId,
+        notionKey,
+        (current, total, status) => {
+          const percentage = Math.round((current / total) * 100);
+          setProgress(percentage);
+          setUploadStatus((prev) => {
+            if (!prev) return prev;
+            return {
+              ...prev,
+              success: status === "success" ? prev.success + 1 : prev.success,
+              failed: status === "error" ? prev.failed + 1 : prev.failed,
+            };
+          });
+        }
+      );
+      toast.success("업로드가 완료되었습니다!");
+    } catch (error: any) {
+      toast.error("업로드 중 치명적인 오류 발생");
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  if (data.length === 0) return null;
+
+  return (
+    <div className="flex flex-col h-full gap-4">
+      <div className="flex justify-between items-center bg-muted/20 p-4 rounded-lg border">
+        <div className="flex items-center gap-4">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleFetchSchema}
+            disabled={isLoadingSchema || isUploading}
+          >
+            {isLoadingSchema ? (
+              <Loader2 className="w-4 h-4 animate-spin mr-2" />
+            ) : null}
+            {schema ? "스키마 새로고침" : "1. Notion DB 스키마 불러오기"}
+          </Button>
+
+          {schema && (
+            <Badge variant="secondary" className="gap-1">
+              <CheckCircle2 className="w-3 h-3 text-green-500" />
+              DB 연결됨
+            </Badge>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" onClick={onReset} disabled={isUploading}>
+            초기화
+          </Button>
+          <Button onClick={handleUpload} disabled={isUploading || !schema}>
+            {isUploading ? (
+              <Loader2 className="w-4 h-4 animate-spin mr-2" />
+            ) : (
+              <UploadCloud className="w-4 h-4 mr-2" />
+            )}
+            {isUploading ? "전송 중..." : "2. Notion으로 전송"}
+          </Button>
+        </div>
+      </div>
+
+      {isUploading && uploadStatus && (
+        <Alert className="bg-primary/5 border-primary/20">
+          <UploadCloud className="h-4 w-4" />
+          <AlertTitle>
+            업로드 진행 중 ({uploadStatus.success + uploadStatus.failed} /{" "}
+            {uploadStatus.total})
+          </AlertTitle>
+          <AlertDescription className="mt-2">
+            <Progress value={progress} className="h-2" />
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <div className="flex-1 border rounded-md overflow-auto relative">
+        <Table>
+          <TableHeader className="sticky top-0 bg-background z-10">
+            <TableRow>
+              {columns.map((col) => (
+                <TableHead key={col} className="min-w-[200px]">
+                  <div className="flex flex-col gap-2 py-2">
+                    <span className="font-semibold">{col}</span>
+                    {schema ? (
+                      <Select
+                        value={mapping[col] || ""}
+                        onValueChange={(val) =>
+                          setMapping((prev) => ({ ...prev, [col]: val }))
+                        }
+                      >
+                        <SelectTrigger className="h-8 text-xs">
+                          <SelectValue placeholder="매핑 선택..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__skip__">(건너뛰기)</SelectItem>
+                          {Object.values(schema).map((prop) => (
+                            <SelectItem key={prop.id} value={prop.name}>
+                              {prop.name}{" "}
+                              <span className="text-muted-foreground ml-1">
+                                ({prop.type})
+                              </span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">
+                        스키마 필요
+                      </span>
+                    )}
+                  </div>
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {data.map((row, idx) => (
+              <TableRow key={idx}>
+                {columns.map((col) => (
+                  <TableCell key={col} className="align-top">
+                    <div className="max-h-[100px] overflow-y-auto text-xs whitespace-pre-wrap">
+                      {typeof row[col] === "object"
+                        ? JSON.stringify(row[col])
+                        : String(row[col])}
+                    </div>
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}
