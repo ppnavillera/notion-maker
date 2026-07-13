@@ -19,8 +19,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { AlertCircle, CheckCircle2, Loader2, UploadCloud } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2, UploadCloud, Trash2, Plus } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Input } from "@/components/ui/input";
 import {
   getDatabaseSchema,
   bulkUploadToNotion,
@@ -40,6 +41,11 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
   const [isLoadingSchema, setIsLoadingSchema] = useState(false);
   const [mapping, setMapping] = useState<Record<string, string>>({});
 
+  // Local table state to allow modifications
+  const [tableData, setTableData] = useState<any[]>(data);
+  const [editingCell, setEditingCell] = useState<{ rowIndex: number; columnKey: string } | null>(null);
+  const [editValue, setEditValue] = useState("");
+
   const [isUploading, setIsUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [uploadStatus, setUploadStatus] = useState<{
@@ -48,10 +54,15 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
     failed: number;
   } | null>(null);
 
+  // Sync state if props change
+  useEffect(() => {
+    setTableData(data);
+  }, [data]);
+
   // Extract columns from first item
   const columns = useMemo(() => {
-    return data.length > 0 ? Object.keys(data[0]) : [];
-  }, [data]);
+    return tableData.length > 0 ? Object.keys(tableData[0]) : [];
+  }, [tableData]);
 
   // Auto-map if names match
   useEffect(() => {
@@ -88,25 +99,76 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
     }
   };
 
+  const handleAddRow = () => {
+    const newRow: Record<string, any> = {};
+    columns.forEach((col) => {
+      newRow[col] = "";
+    });
+    setTableData((prev) => [...prev, newRow]);
+    toast.success("새 행이 추가되었습니다.");
+  };
+
+  const handleDeleteRow = (index: number) => {
+    setTableData((prev) => prev.filter((_, i) => i !== index));
+    toast.success("행이 삭제되었습니다.");
+  };
+
+  const startEditing = (rowIndex: number, columnKey: string, initialValue: any) => {
+    setEditingCell({ rowIndex, columnKey });
+    setEditValue(
+      initialValue === null || initialValue === undefined
+        ? ""
+        : typeof initialValue === "object"
+        ? JSON.stringify(initialValue)
+        : String(initialValue)
+    );
+  };
+
+  const saveEdit = () => {
+    if (!editingCell) return;
+    const { rowIndex, columnKey } = editingCell;
+    setTableData((prev) => {
+      const updated = [...prev];
+      updated[rowIndex] = {
+        ...updated[rowIndex],
+        [columnKey]: editValue,
+      };
+      return updated;
+    });
+    setEditingCell(null);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      saveEdit();
+    } else if (e.key === "Escape") {
+      setEditingCell(null);
+    }
+  };
+
   const handleUpload = async () => {
     if (!schema) {
       toast.error("먼저 데이터베이스 스키마를 불러와주세요.");
       return;
     }
 
+    if (tableData.length === 0) {
+      toast.error("업로드할 데이터가 없습니다.");
+      return;
+    }
+
     // Check if any mapping exists
     if (Object.keys(mapping).length === 0) {
       toast.warning("매핑된 컬럼이 없습니다. 계속하시겠습니까?");
-      // In real app, might want confirmation. Proceeding for now.
     }
 
     setIsUploading(true);
     setProgress(0);
-    setUploadStatus({ total: data.length, success: 0, failed: 0 });
+    setUploadStatus({ total: tableData.length, success: 0, failed: 0 });
 
     try {
       await bulkUploadToNotion(
-        data,
+        tableData,
         mapping,
         schema,
         databaseId,
@@ -132,7 +194,7 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
     }
   };
 
-  if (data.length === 0) return null;
+  if (tableData.length === 0 && data.length === 0) return null;
 
   return (
     <div className="flex flex-col h-full gap-4">
@@ -159,6 +221,15 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
         </div>
 
         <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleAddRow}
+            disabled={isUploading}
+            className="gap-1"
+          >
+            <Plus className="w-4 h-4" /> 행 추가
+          </Button>
           <Button variant="ghost" onClick={onReset} disabled={isUploading}>
             초기화
           </Button>
@@ -190,6 +261,8 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
         <Table>
           <TableHeader className="sticky top-0 bg-background z-10">
             <TableRow>
+              {/* Actions Header */}
+              <TableHead className="w-[60px] text-center">작업</TableHead>
               {columns.map((col) => (
                 <TableHead key={col} className="min-w-[200px]">
                   <div className="flex flex-col gap-2 py-2">
@@ -227,17 +300,52 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {data.map((row, idx) => (
+            {tableData.map((row, idx) => (
               <TableRow key={idx}>
-                {columns.map((col) => (
-                  <TableCell key={col} className="align-top">
-                    <div className="max-h-[100px] overflow-y-auto text-xs whitespace-pre-wrap">
-                      {typeof row[col] === "object"
-                        ? JSON.stringify(row[col])
-                        : String(row[col])}
-                    </div>
-                  </TableCell>
-                ))}
+                {/* Delete Row Button */}
+                <TableCell className="align-middle text-center">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                    onClick={() => handleDeleteRow(idx)}
+                    disabled={isUploading}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </TableCell>
+                {columns.map((col) => {
+                  const isEditing =
+                    editingCell?.rowIndex === idx && editingCell?.columnKey === col;
+                  return (
+                    <TableCell
+                      key={col}
+                      className="align-top cursor-pointer group"
+                      onDoubleClick={() => !isUploading && startEditing(idx, col, row[col])}
+                    >
+                      {isEditing ? (
+                        <Input
+                          value={editValue}
+                          onChange={(e) => setEditValue(e.target.value)}
+                          onBlur={saveEdit}
+                          onKeyDown={handleKeyDown}
+                          className="h-8 text-xs focus-visible:ring-1"
+                          autoFocus
+                        />
+                      ) : (
+                        <div className="max-h-[100px] overflow-y-auto text-xs whitespace-pre-wrap min-h-[24px] group-hover:bg-muted/30 rounded p-1 transition-colors">
+                          {row[col] === undefined || row[col] === null || String(row[col]).trim() === "" ? (
+                            <span className="text-muted-foreground/30 italic">더블클릭하여 입력...</span>
+                          ) : typeof row[col] === "object" ? (
+                            JSON.stringify(row[col])
+                          ) : (
+                            String(row[col])
+                          )}
+                        </div>
+                      )}
+                    </TableCell>
+                  );
+                })}
               </TableRow>
             ))}
           </TableBody>
