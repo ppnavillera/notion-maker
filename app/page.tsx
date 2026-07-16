@@ -6,7 +6,8 @@ import { PreviewTable } from "@/components/preview-table";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Play } from "lucide-react";
+import { Play, BookOpen } from "lucide-react";
+import { PromptViewerModal } from "@/components/prompt-viewer-modal";
 import { useAppStore } from "@/lib/store";
 import { analyzeTextWithGemini } from "@/lib/gemini-service";
 import { toast } from "sonner";
@@ -16,6 +17,7 @@ export default function Home() {
   const [inputText, setInputText] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [parsedData, setParsedData] = useState<any[] | null>(null);
+  const [isPromptModalOpen, setIsPromptModalOpen] = useState(false);
 
   const handleAnalyze = async () => {
     if (!geminiKey) {
@@ -47,6 +49,14 @@ export default function Home() {
           <p className="text-xs text-muted-foreground">AI Bulk Importer</p>
         </div>
         <SettingsPanel />
+        <Button 
+          variant="outline" 
+          className="w-full gap-2 border-dashed border-primary/40 hover:border-primary/80 transition-all text-xs h-9"
+          onClick={() => setIsPromptModalOpen(true)}
+        >
+          <BookOpen className="w-4 h-4 text-primary" />
+          영단어 프롬프트 보기
+        </Button>
         <div className="mt-auto pt-6 text-xs text-muted-foreground border-t">
           <p>Local Storage Only.</p>
           <p>Built with Next.js 14 & Gemini.</p>
@@ -132,6 +142,11 @@ export default function Home() {
           )}
         </div>
       </div>
+
+      <PromptViewerModal 
+        isOpen={isPromptModalOpen} 
+        onClose={() => setIsPromptModalOpen(false)} 
+      />
     </main>
   );
 }

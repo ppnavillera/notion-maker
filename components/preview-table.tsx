@@ -53,6 +53,7 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
     success: number;
     failed: number;
   } | null>(null);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   // Sync state if props change
   useEffect(() => {
@@ -223,6 +224,7 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
         }
       );
       toast.success("업로드가 완료되었습니다!");
+      setShowSuccessModal(true);
     } catch (error: any) {
       toast.error(`업로드 중 치명적인 오류 발생: ${error.message || error}`);
     } finally {
@@ -387,6 +389,59 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
           </TableBody>
         </Table>
       </div>
+
+      {/* Success Confirmation Modal */}
+      {showSuccessModal && uploadStatus && (
+        <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center animate-in fade-in duration-200">
+          <div className="bg-card border shadow-2xl rounded-xl max-w-sm w-full p-6 space-y-6 animate-in zoom-in-95 duration-300">
+            <div className="flex flex-col items-center text-center space-y-3">
+              <div className="w-12 h-12 rounded-full bg-green-500/10 flex items-center justify-center text-green-600 animate-bounce">
+                <CheckCircle2 className="w-8 h-8" />
+              </div>
+              <h3 className="text-xl font-semibold tracking-tight text-foreground">전송 완료</h3>
+              <p className="text-sm text-muted-foreground">
+                노션 데이터베이스로 대량 업로드가 완료되었습니다.
+              </p>
+            </div>
+
+            <div className="bg-muted/50 rounded-lg p-4 space-y-2 text-sm border">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">총 데이터</span>
+                <span className="font-medium">{uploadStatus.total}건</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">성공</span>
+                <span className="font-medium text-green-600">{uploadStatus.success}건</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">실패</span>
+                <span className={`font-medium ${uploadStatus.failed > 0 ? "text-destructive" : "text-muted-foreground"}`}>
+                  {uploadStatus.failed}건
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2 pt-2">
+              <Button
+                onClick={() => {
+                  setShowSuccessModal(false);
+                  onReset();
+                }}
+                className="w-full shadow-lg"
+              >
+                입력창으로 돌아가기
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setShowSuccessModal(false)}
+                className="w-full"
+              >
+                닫기
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
