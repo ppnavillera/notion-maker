@@ -22,6 +22,8 @@ export async function analyzeTextWithGemini(
     - "원어민 사용 빈도": Native frequency (e.g. "⭐⭐⭐⭐" or "⭐⭐⭐⭐⭐").
 
     Return ONLY the JSON array. Do not include markdown code block (\`\`\`json).
+    Ensure the response is strictly valid JSON. 
+    Crucially, do NOT escape the double quotes that wrap JSON property keys or values (e.g. write "value" instead of \\"value\\").
     
     Text to analyze:
     ${text}

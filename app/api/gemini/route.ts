@@ -31,7 +31,23 @@ export async function POST(req: Request) {
     const response = await result.response;
     const text = response.text();
 
-    return NextResponse.json({ data: JSON.parse(text) });
+    // Clean markdown code blocks if present
+    let cleanedText = text.replace(/^```json\s*/i, "").replace(/```$/, "").trim();
+
+    try {
+      return NextResponse.json({ data: JSON.parse(cleanedText) });
+    } catch (parseError) {
+      console.warn("Initial JSON parse failed, attempting to repair Gemini output:", parseError);
+      
+      // Repair common Gemini JSON escaping bugs:
+      // 1. Double escaped quotes on property values (e.g., : \"value\" -> : "value")
+      cleanedText = cleanedText.replace(/:\s*\\"/g, ': "');
+      // 2. Double escaped quotes at the end of properties (e.g., \", -> ", or \"} -> "})
+      cleanedText = cleanedText.replace(/\\"\s*([,}\]])/g, '"$1');
+      
+      // Try parsing again
+      return NextResponse.json({ data: JSON.parse(cleanedText) });
+    }
   } catch (error: any) {
     console.error("Gemini API Error:", error);
     return NextResponse.json(
