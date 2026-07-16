@@ -158,8 +158,12 @@ export async function bulkUploadToNotion(
           };
           break;
         case "number":
+          let numVal = Number(value);
+          if (isNaN(numVal) && typeof value === "string" && value.includes("⭐")) {
+            numVal = (value.match(/⭐/g) || []).length;
+          }
           notionProperties[notionPropName] = {
-            number: Number(value),
+            number: isNaN(numVal) ? 0 : numVal,
           };
           break;
         case "select":

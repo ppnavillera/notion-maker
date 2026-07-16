@@ -6,7 +6,22 @@ export async function analyzeTextWithGemini(
     You are a data structuring expert.
     Analyze the following unstructured text and extract structured data as a JSON array of objects.
     Each object should have consistent keys.
-    Return ONLY the JSON array. Do not include markdown code block ('''json).
+
+    If the text contains English vocabulary study data (like words, pronunciations, meanings, collocations, synonyms, etc.), you MUST use the following specific Korean keys for the JSON objects:
+    - "단어/표현": The English word or phrase (e.g. "procrastinate").
+    - "발음": The pronunciation IPA (e.g. "/prəˈkræstɪneɪt/").
+    - "의미1": Primary meaning (e.g. "(v) (할 일을) 미루다, 꾸물거리다").
+    - "의미2": Secondary meaning. If none, "없음".
+    - "예문": Example sentence.
+    - "자주 함께 쓰는 표현": Collocations (comma-separated if multiple).
+    - "유의어": Synonyms (comma-separated if multiple).
+    - "유의어와의 차이": Nuance differences between synonyms.
+    - "반의어": Antonyms (comma-separated if multiple).
+    - "격식 수준": Formality level ("informal", "neutral", or "formal").
+    - "뉘앙스 및 사용 상황": Nuance and usage context.
+    - "원어민 사용 빈도": Native frequency (e.g. "⭐⭐⭐⭐" or "⭐⭐⭐⭐⭐").
+
+    Return ONLY the JSON array. Do not include markdown code block (\`\`\`json).
     
     Text to analyze:
     ${text}

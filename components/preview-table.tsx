@@ -19,7 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { AlertCircle, CheckCircle2, Loader2, UploadCloud, Trash2, Plus } from "lucide-react";
+import { CheckCircle2, Loader2, UploadCloud, Trash2, Plus } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import {
@@ -64,15 +64,51 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
     return tableData.length > 0 ? Object.keys(tableData[0]) : [];
   }, [tableData]);
 
-  // Auto-map if names match
+  // Auto-map if names match or synonyms match
   useEffect(() => {
     if (schema && columns.length > 0) {
       const newMapping: Record<string, string> = {};
+      
+      const KEY_SYNONYMS: Record<string, string[]> = {
+        "단어/표현": ["단어/표현", "단어", "표현", "이름", "단어명", "word", "phrase", "expression", "title", "name"],
+        "발음": ["발음", "기호", "발음기호", "pronunciation", "ipa", "sound"],
+        "의미1": ["의미1", "의미", "뜻", "뜻1", "meaning1", "meaning", "definition", "def"],
+        "의미2": ["의미2", "뜻2", "meaning2"],
+        "예문": ["예문", "예시", "example", "sentence", "eg"],
+        "자주 함께 쓰는 표현": ["자주 함께 쓰는 표현", "자주 함께 쓰는 표현들", "연어", "collocations", "collocation", "collo"],
+        "유의어": ["유의어", "동의어", "synonyms", "synonym", "syn"],
+        "유의어와의 차이": ["유의어와의 차이", "차이점", "차이", "synonym difference", "synonym_difference", "difference", "diff"],
+        "반의어": ["반의어", "antonyms", "antonym", "ant"],
+        "격식 수준": ["격식 수준", "격식", "formality", "register", "level"],
+        "뉘앙스 및 사용 상황": ["뉘앙스 및 사용 상황", "뉘앙스", "상황", "사용 상황", "nuance", "context", "usage"],
+        "원어민 사용 빈도": ["원어민 사용 빈도", "사용 빈도", "빈도", "별점", "frequency", "native frequency", "stars"]
+      };
+
       columns.forEach((col) => {
-        // Find property with same name (case-insensitive)
-        const match = Object.values(schema).find(
-          (p) => p.name.toLowerCase() === col.toLowerCase()
+        const colNormalized = col.toLowerCase().replace(/[\s_/]/g, "");
+
+        // 1. Direct match (case-insensitive & normalize spaces/underscores)
+        let match = Object.values(schema).find(
+          (p) => p.name.toLowerCase().replace(/[\s_/]/g, "") === colNormalized
         );
+
+        // 2. Synonym match
+        if (!match) {
+          const standardKey = Object.keys(KEY_SYNONYMS).find(
+            (k) => k.toLowerCase().replace(/[\s_/]/g, "") === colNormalized
+          );
+          
+          if (standardKey) {
+            const synonyms = KEY_SYNONYMS[standardKey];
+            match = Object.values(schema).find((p) => {
+              const propNormalized = p.name.toLowerCase().replace(/[\s_/]/g, "");
+              return synonyms.some(
+                (syn) => syn.toLowerCase().replace(/[\s_/]/g, "") === propNormalized
+              );
+            });
+          }
+        }
+
         if (match) {
           newMapping[col] = match.name;
         }
@@ -188,7 +224,7 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
       );
       toast.success("업로드가 완료되었습니다!");
     } catch (error: any) {
-      toast.error("업로드 중 치명적인 오류 발생");
+      toast.error(`업로드 중 치명적인 오류 발생: ${error.message || error}`);
     } finally {
       setIsUploading(false);
     }
