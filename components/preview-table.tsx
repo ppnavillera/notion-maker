@@ -235,7 +235,7 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
   if (tableData.length === 0 && data.length === 0) return null;
 
   return (
-    <div className="flex flex-col h-full gap-4">
+    <div className="flex flex-col flex-1 min-h-0 gap-4">
       <div className="flex justify-between items-center bg-muted/20 p-4 rounded-lg border">
         <div className="flex items-center gap-4">
           <Button
@@ -295,7 +295,7 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
         </Alert>
       )}
 
-      <div className="flex-1 border rounded-md overflow-auto relative">
+      <div className="flex-1 min-h-0 border rounded-md overflow-auto relative">
         <Table>
           <TableHeader className="sticky top-0 bg-background z-10">
             <TableRow>

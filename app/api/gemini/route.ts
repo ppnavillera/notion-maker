@@ -1,5 +1,58 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { NextResponse } from "next/server";
+import { jsonrepair } from "jsonrepair";
+
+function extractValidJson(text: string): string {
+  let depth = 0;
+  let inString = false;
+  let escape = false;
+  let startIdx = -1;
+  let endIdx = -1;
+
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+
+    if (escape) {
+      escape = false;
+      continue;
+    }
+
+    if (char === '\\') {
+      escape = true;
+      continue;
+    }
+
+    if (char === '"') {
+      inString = !inString;
+      continue;
+    }
+
+    if (!inString) {
+      if (char === '[' || char === '{') {
+        if (depth === 0) {
+          startIdx = i;
+        }
+        depth++;
+      } else if (char === ']' || char === '}') {
+        depth--;
+        if (depth === 0) {
+          endIdx = i;
+          break;
+        }
+      }
+    }
+  }
+
+  if (startIdx !== -1 && endIdx !== -1) {
+    return text.slice(startIdx, endIdx + 1);
+  }
+  
+  if (startIdx !== -1) {
+    return text.slice(startIdx);
+  }
+
+  return text;
+}
 
 export async function POST(req: Request) {
   try {
@@ -31,43 +84,20 @@ export async function POST(req: Request) {
     const response = await result.response;
     const text = response.text();
 
-    // Extract only the JSON portion from the response (handles leading/trailing explanations or markdown code blocks)
-    let cleanedText = text.trim();
-    const firstBracket = cleanedText.indexOf("[");
-    const firstBrace = cleanedText.indexOf("{");
-    let startIdx = -1;
-    let endIdx = -1;
-
-    if (firstBracket !== -1 && (firstBrace === -1 || firstBracket < firstBrace)) {
-      startIdx = firstBracket;
-      endIdx = cleanedText.lastIndexOf("]");
-    } else if (firstBrace !== -1) {
-      startIdx = firstBrace;
-      endIdx = cleanedText.lastIndexOf("}");
-    }
-
-    if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
-      cleanedText = cleanedText.slice(startIdx, endIdx + 1);
-    }
+    const cleanedText = extractValidJson(text.trim());
 
     try {
       return NextResponse.json({ data: JSON.parse(cleanedText) });
     } catch (parseError: any) {
-      console.warn("Initial JSON parse failed, attempting to repair Gemini output:", parseError);
-      console.warn("Cleaned text info - Length:", cleanedText.length);
-      console.warn("Cleaned text end snippet:", cleanedText.slice(-300));
-      
-      // Repair common Gemini JSON escaping bugs:
-      // 1. Double escaped quotes on property values (e.g., : \"value\" -> : "value")
-      cleanedText = cleanedText.replace(/:\s*\\"/g, ': "');
-      // 2. Double escaped quotes at the end of properties (e.g., \", -> ", or \"} -> "})
-      cleanedText = cleanedText.replace(/\\"\s*([,}\]])/g, '"$1');
+      console.warn("Initial JSON parse failed, attempting to repair Gemini output:", parseError.message);
       
       try {
-        return NextResponse.json({ data: JSON.parse(cleanedText) });
+        const repairedText = jsonrepair(cleanedText);
+        return NextResponse.json({ data: JSON.parse(repairedText) });
       } catch (retryError: any) {
         console.error("Failed to parse repaired JSON. Error:", retryError.message);
-        console.error("Repaired text end snippet:", cleanedText.slice(-300));
+        console.error("Raw Gemini Output End Snippet:", text.slice(-300));
+        console.error("Cleaned Text End Snippet:", cleanedText.slice(-300));
         throw retryError;
       }
     }

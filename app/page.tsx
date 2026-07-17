@@ -77,8 +77,8 @@ export default function Home() {
             */}
 
           {parsedData ? (
-            <div className="flex-1 flex flex-col min-w-0 animate-in fade-in zoom-in-95 duration-300">
-              <Card className="flex-1 flex flex-col shadow-sm bg-background border-none">
+            <div className="flex-1 flex flex-col min-w-0 min-h-0 animate-in fade-in zoom-in-95 duration-300">
+              <Card className="flex-1 flex flex-col min-h-0 shadow-sm bg-background border-none">
                 <CardHeader className="px-0 pt-0 pb-4">
                   <CardTitle className="text-lg font-medium flex justify-between items-center">
                     <span>데이터 미리보기 & 매핑</span>
@@ -91,7 +91,7 @@ export default function Home() {
                     </Button>
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="flex-1 p-0 relative overflow-hidden">
+                <CardContent className="flex-1 p-0 relative overflow-hidden flex flex-col min-h-0">
                   <PreviewTable
                     data={parsedData}
                     onReset={() => setParsedData(null)}
