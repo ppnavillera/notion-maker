@@ -33,9 +33,10 @@ import { useAppStore } from "@/lib/store";
 interface PreviewTableProps {
   data: any[];
   onReset: () => void;
+  isQaMode?: boolean;
 }
 
-export function PreviewTable({ data, onReset }: PreviewTableProps) {
+export function PreviewTable({ data, onReset, isQaMode = false }: PreviewTableProps) {
   const { notionKey, databaseId } = useAppStore();
   const [schema, setSchema] = useState<NotionSchema | null>(null);
   const [isLoadingSchema, setIsLoadingSchema] = useState(false);
@@ -47,6 +48,7 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
   const [editValue, setEditValue] = useState("");
 
   const [isUploading, setIsUploading] = useState(false);
+  const [isMockMode, setIsMockMode] = useState(false);
   const [progress, setProgress] = useState(0);
   const [rowStatuses, setRowStatuses] = useState<
     Record<number, { status: "success" | "error"; error?: string }>
@@ -122,6 +124,22 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
     }
   }, [schema, columns]);
 
+  const handleMockFetchSchema = () => {
+    const mockSchema: NotionSchema = {
+      "단어/표현": { id: "1", name: "단어/표현", type: "title" },
+      "발음": { id: "2", name: "발음", type: "rich_text" },
+      "의미1": { id: "3", name: "의미1", type: "rich_text" },
+      "의미2": { id: "4", name: "의미2", type: "rich_text" },
+      "예문": { id: "5", name: "예문", type: "rich_text" },
+      "자주 함께 쓰는 표현": { id: "6", name: "자주 함께 쓰는 표현", type: "multi_select" },
+      "유의어": { id: "7", name: "유의어", type: "multi_select" },
+      "원어민 사용 빈도": { id: "8", name: "원어민 사용 빈도", type: "number" },
+    };
+    setSchema(mockSchema);
+    setIsMockMode(true);
+    toast.success("🧪 QA 테스트용 가상 DB 스키마가 로드되었습니다.");
+  };
+
   const handleFetchSchema = async () => {
     if (!notionKey || !databaseId) {
       toast.error("Notion API Key와 Database ID를 설정해주세요.");
@@ -129,6 +147,7 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
     }
 
     setIsLoadingSchema(true);
+    setIsMockMode(false);
     try {
       const fetchedSchema = await getDatabaseSchema(databaseId, notionKey);
       setSchema(fetchedSchema);
@@ -208,6 +227,65 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
     setRowStatuses({});
     setUploadStatus({ total: tableData.length, success: 0, failed: 0, failedItems: [] });
 
+    if (isMockMode) {
+      for (let i = 0; i < tableData.length; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        const item = tableData[i];
+
+        // 3번째 행(i===2)과 6번째 행(i===5) 또는 데이터가 1개뿐일 때 실패 시뮬레이션
+        const isError = i === 2 || i === 5;
+        const errorMsg = isError
+          ? i === 2
+            ? "Notion API Error: property_value_type_mismatch (Mock Error)"
+            : "Notion API Error: rate_limited (Mock Error: Too many requests)"
+          : undefined;
+
+        const status = isError ? "error" : "success";
+        const current = i + 1;
+        const total = tableData.length;
+        const percentage = Math.round((current / total) * 100);
+        setProgress(percentage);
+
+        const errorText = errorMsg || "알 수 없는 오류";
+        setRowStatuses((prev) => ({
+          ...prev,
+          [i]: { status, error: isError ? errorText : undefined },
+        }));
+
+        if (isError) {
+          const itemTitle =
+            item?.["단어/표현"] ||
+            item?.["단어"] ||
+            (columns.length > 0 ? String(item?.[columns[0]] || "") : "") ||
+            `행 #${i + 1}`;
+
+          setUploadStatus((prev) => {
+            if (!prev) return prev;
+            return {
+              ...prev,
+              failed: prev.failed + 1,
+              failedItems: [
+                ...prev.failedItems,
+                { index: i + 1, title: itemTitle, error: errorText },
+              ],
+            };
+          });
+        } else {
+          setUploadStatus((prev) => {
+            if (!prev) return prev;
+            return {
+              ...prev,
+              success: prev.success + 1,
+            };
+          });
+        }
+      }
+      toast.success("🧪 QA 시뮬레이션 업로드가 완료되었습니다!");
+      setShowSuccessModal(true);
+      setIsUploading(false);
+      return;
+    }
+
     try {
       await bulkUploadToNotion(
         tableData,
@@ -275,7 +353,7 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
   return (
     <div className="flex flex-col flex-1 min-h-0 gap-4">
       <div className="flex justify-between items-center bg-muted/20 p-4 rounded-lg border">
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 flex-wrap">
           <Button
             variant="outline"
             size="sm"
@@ -285,13 +363,25 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
             {isLoadingSchema ? (
               <Loader2 className="w-4 h-4 animate-spin mr-2" />
             ) : null}
-            {schema ? "스키마 새로고침" : "1. Notion DB 스키마 불러오기"}
+            {schema && !isMockMode ? "스키마 새로고침" : "1. Notion DB 스키마 불러오기"}
           </Button>
+
+          {(isQaMode || isMockMode) && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleMockFetchSchema}
+              disabled={isUploading}
+              className="border border-dashed border-amber-500/50 text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20"
+            >
+              🧪 QA 가상 DB 연결 (테스트용)
+            </Button>
+          )}
 
           {schema && (
             <Badge variant="secondary" className="gap-1">
               <CheckCircle2 className="w-3 h-3 text-green-500" />
-              DB 연결됨
+              {isMockMode ? "QA 가상 DB 연결됨" : "실제 DB 연결됨"}
             </Badge>
           )}
         </div>

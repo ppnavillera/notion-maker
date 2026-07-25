@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { SettingsPanel } from "@/components/settings-panel";
 import { PreviewTable } from "@/components/preview-table";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,84 @@ export default function Home() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [parsedData, setParsedData] = useState<any[] | null>(null);
   const [isPromptModalOpen, setIsPromptModalOpen] = useState(false);
+  const [isQaMode, setIsQaMode] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("qa") === "true" || params.get("test") === "true" || params.has("qa") || params.has("test")) {
+        setIsQaMode(true);
+      }
+    }
+  }, []);
+
+  const handleLoadMockData = () => {
+    const mockData = [
+      {
+        "단어/표현": "procrastinate",
+        "발음": "/prəˈkræstɪneɪt/",
+        "의미1": "(v) (할 일을) 미루다, 꾸물거리다",
+        "의미2": "없음",
+        "예문": "Don't procrastinate on your homework.",
+        "자주 함께 쓰는 표현": "procrastinate on, tend to procrastinate",
+        "유의어": "delay, postpone, put off",
+        "원어민 사용 빈도": 4
+      },
+      {
+        "단어/표현": "meticulous",
+        "발음": "/məˈtɪkjələs/",
+        "의미1": "(adj) 꼼꼼한, 세심한",
+        "의미2": "없음",
+        "예문": "She is meticulous about her work.",
+        "자주 함께 쓰는 표현": "meticulous planning, meticulous attention",
+        "유의어": "thorough, precise, detailed",
+        "원어민 사용 빈도": 5
+      },
+      {
+        "단어/표현": "resilient",
+        "발음": "/rɪˈzɪliənt/",
+        "의미1": "(adj) 회복력 있는, 탄력 있는",
+        "의미2": "없음",
+        "예문": "Children are remarkably resilient.",
+        "자주 함께 쓰는 표현": "resilient spirit, highly resilient",
+        "유의어": "tough, adaptable, strong",
+        "원어민 사용 빈도": 4
+      },
+      {
+        "단어/표현": "ubiquitous",
+        "발음": "/juːˈbɪkwɪtəs/",
+        "의미1": "(adj) 어디에나 있는, 흔한",
+        "의미2": "없음",
+        "예문": "Smartphones have become ubiquitous in daily life.",
+        "자주 함께 쓰는 표현": "ubiquitous presence, increasingly ubiquitous",
+        "유의어": "omnipresent, pervasive, universal",
+        "원어민 사용 빈도": 3
+      },
+      {
+        "단어/표현": "empathy",
+        "발음": "/ˈempəθi/",
+        "의미1": "(n) 공감, 감정이입",
+        "의미2": "없음",
+        "예문": "He showed great empathy toward the victims.",
+        "자주 함께 쓰는 표현": "deep empathy, feel empathy for",
+        "유의어": "compassion, sympathy, understanding",
+        "원어민 사용 빈도": 5
+      },
+      {
+        "단어/표현": "pragmatic",
+        "발음": "/præɡˈmætɪk/",
+        "의미1": "(adj) 실용적인, 현실적인",
+        "의미2": "없음",
+        "예문": "We need a pragmatic approach to this problem.",
+        "자주 함께 쓰는 표현": "pragmatic approach, pragmatic solution",
+        "유의어": "practical, realistic, sensible",
+        "원어민 사용 빈도": 4
+      }
+    ];
+
+    setParsedData(mockData);
+    toast.success("🧪 QA용 샘플 데이터가 로드되었습니다!");
+  };
 
   const handleAnalyze = async () => {
     if (!geminiKey) {
@@ -49,6 +127,15 @@ export default function Home() {
           <p className="text-xs text-muted-foreground">AI Bulk Importer</p>
         </div>
         <SettingsPanel />
+        {isQaMode && (
+          <Button 
+            variant="outline" 
+            className="w-full gap-2 border-dashed border-amber-500/50 text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 text-xs h-9"
+            onClick={handleLoadMockData}
+          >
+            🧪 QA 샘플 바로 불러오기
+          </Button>
+        )}
         <Button 
           variant="outline" 
           className="w-full gap-2 border-dashed border-primary/40 hover:border-primary/80 transition-all text-xs h-9"
@@ -95,6 +182,7 @@ export default function Home() {
                   <PreviewTable
                     data={parsedData}
                     onReset={() => setParsedData(null)}
+                    isQaMode={isQaMode}
                   />
                 </CardContent>
               </Card>
@@ -119,7 +207,18 @@ export default function Home() {
                     value={inputText}
                     onChange={(e) => setInputText(e.target.value)}
                   />
-                  <div className="absolute bottom-6 right-6">
+                  <div className="absolute bottom-6 right-6 flex items-center gap-3">
+                    {isQaMode && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="lg"
+                        onClick={handleLoadMockData}
+                        className="gap-2 border-dashed border-amber-500/50 text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 shadow-md"
+                      >
+                        🧪 QA 샘플 바로 불러오기 (API 필요없음)
+                      </Button>
+                    )}
                     <Button
                       size="lg"
                       onClick={handleAnalyze}
