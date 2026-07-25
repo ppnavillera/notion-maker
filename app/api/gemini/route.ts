@@ -65,6 +65,14 @@ export async function POST(req: Request) {
       );
     }
 
+    // HTTP Header에는 ASCII(0~255) 범위를 벗어난 문자(한글 등)가 들어갈 수 없음
+    if (/[^\x00-\x7F]/.test(apiKey)) {
+      return NextResponse.json(
+        { error: "Gemini API 키가 올바르지 않습니다. (API 키에 한글이나 허용되지 않는 문자가 포함되어 있습니다.)" },
+        { status: 400 }
+      );
+    }
+
     if (!prompt) {
       return NextResponse.json(
         { error: "Prompt is required" },
