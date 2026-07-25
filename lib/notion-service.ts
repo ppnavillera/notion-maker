@@ -128,7 +128,9 @@ export async function bulkUploadToNotion(
     current: number,
     total: number,
     status: "success" | "error",
-    error?: any
+    error?: any,
+    index?: number,
+    item?: any
   ) => void
 ) {
   let successCount = 0;
@@ -211,11 +213,11 @@ export async function bulkUploadToNotion(
 
     try {
       await createNotionPage(databaseId, apiKey, notionProperties);
-      onProgress(i + 1, total, "success");
+      onProgress(i + 1, total, "success", undefined, i, item);
       successCount++;
-    } catch (e) {
+    } catch (e: any) {
       console.error(`Error uploading item ${i}:`, e);
-      onProgress(i + 1, total, "error", e);
+      onProgress(i + 1, total, "error", e, i, item);
     }
 
     // Rate limit delay: 400ms

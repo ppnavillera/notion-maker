@@ -19,7 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, Loader2, UploadCloud, Trash2, Plus } from "lucide-react";
+import { CheckCircle2, Loader2, UploadCloud, Trash2, Plus, AlertTriangle, XCircle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import {
@@ -48,10 +48,14 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
 
   const [isUploading, setIsUploading] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [rowStatuses, setRowStatuses] = useState<
+    Record<number, { status: "success" | "error"; error?: string }>
+  >({});
   const [uploadStatus, setUploadStatus] = useState<{
     total: number;
     success: number;
     failed: number;
+    failedItems: { index: number; title: string; error: string }[];
   } | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
 
@@ -201,7 +205,8 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
 
     setIsUploading(true);
     setProgress(0);
-    setUploadStatus({ total: tableData.length, success: 0, failed: 0 });
+    setRowStatuses({});
+    setUploadStatus({ total: tableData.length, success: 0, failed: 0, failedItems: [] });
 
     try {
       await bulkUploadToNotion(
@@ -210,17 +215,50 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
         schema,
         databaseId,
         notionKey,
-        (current, total, status) => {
+        (current, total, status, error, index, item) => {
           const percentage = Math.round((current / total) * 100);
           setProgress(percentage);
-          setUploadStatus((prev) => {
-            if (!prev) return prev;
-            return {
+
+          if (index !== undefined) {
+            const errorMsg =
+              error?.message ||
+              (typeof error === "string" ? error : "알 수 없는 오류");
+
+            setRowStatuses((prev) => ({
               ...prev,
-              success: status === "success" ? prev.success + 1 : prev.success,
-              failed: status === "error" ? prev.failed + 1 : prev.failed,
-            };
-          });
+              [index]: { status, error: status === "error" ? errorMsg : undefined },
+            }));
+
+            if (status === "error") {
+              const itemTitle =
+                item?.["단어/표현"] ||
+                item?.["단어"] ||
+                item?.["title"] ||
+                item?.["Name"] ||
+                (columns.length > 0 ? String(item?.[columns[0]] || "") : "") ||
+                `행 #${index + 1}`;
+
+              setUploadStatus((prev) => {
+                if (!prev) return prev;
+                return {
+                  ...prev,
+                  failed: prev.failed + 1,
+                  failedItems: [
+                    ...prev.failedItems,
+                    { index: index + 1, title: itemTitle, error: errorMsg },
+                  ],
+                };
+              });
+            } else {
+              setUploadStatus((prev) => {
+                if (!prev) return prev;
+                return {
+                  ...prev,
+                  success: prev.success + 1,
+                };
+              });
+            }
+          }
         }
       );
       toast.success("업로드가 완료되었습니다!");
@@ -338,54 +376,80 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {tableData.map((row, idx) => (
-              <TableRow key={idx}>
-                {/* Delete Row Button */}
-                <TableCell className="align-middle text-center">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-                    onClick={() => handleDeleteRow(idx)}
-                    disabled={isUploading}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                </TableCell>
-                {columns.map((col) => {
-                  const isEditing =
-                    editingCell?.rowIndex === idx && editingCell?.columnKey === col;
-                  return (
-                    <TableCell
-                      key={col}
-                      className="align-top cursor-pointer group"
-                      onDoubleClick={() => !isUploading && startEditing(idx, col, row[col])}
-                    >
-                      {isEditing ? (
-                        <Input
-                          value={editValue}
-                          onChange={(e) => setEditValue(e.target.value)}
-                          onBlur={saveEdit}
-                          onKeyDown={handleKeyDown}
-                          className="h-8 text-xs focus-visible:ring-1"
-                          autoFocus
-                        />
-                      ) : (
-                        <div className="max-h-[100px] overflow-y-auto text-xs whitespace-pre-wrap min-h-[24px] group-hover:bg-muted/30 rounded p-1 transition-colors">
-                          {row[col] === undefined || row[col] === null || String(row[col]).trim() === "" ? (
-                            <span className="text-muted-foreground/30 italic">더블클릭하여 입력...</span>
-                          ) : typeof row[col] === "object" ? (
-                            JSON.stringify(row[col])
-                          ) : (
-                            String(row[col])
-                          )}
-                        </div>
+            {tableData.map((row, idx) => {
+              const rowStatus = rowStatuses[idx];
+              return (
+                <TableRow
+                  key={idx}
+                  className={rowStatus?.status === "error" ? "bg-destructive/5" : undefined}
+                >
+                  {/* Actions Header */}
+                  <TableCell className="align-middle text-center">
+                    <div className="flex items-center justify-center gap-1">
+                      {rowStatus?.status === "success" && (
+                        <Badge
+                          variant="outline"
+                          className="bg-green-500/10 text-green-600 border-green-500/20 p-1"
+                          title="업로드 성공"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        </Badge>
                       )}
-                    </TableCell>
-                  );
-                })}
-              </TableRow>
-            ))}
+                      {rowStatus?.status === "error" && (
+                        <Badge
+                          variant="destructive"
+                          className="p-1"
+                          title={`업로드 실패: ${rowStatus.error}`}
+                        >
+                          <XCircle className="w-3.5 h-3.5" />
+                        </Badge>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                        onClick={() => handleDeleteRow(idx)}
+                        disabled={isUploading}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                  {columns.map((col) => {
+                    const isEditing =
+                      editingCell?.rowIndex === idx && editingCell?.columnKey === col;
+                    return (
+                      <TableCell
+                        key={col}
+                        className="align-top cursor-pointer group"
+                        onDoubleClick={() => !isUploading && startEditing(idx, col, row[col])}
+                      >
+                        {isEditing ? (
+                          <Input
+                            value={editValue}
+                            onChange={(e) => setEditValue(e.target.value)}
+                            onBlur={saveEdit}
+                            onKeyDown={handleKeyDown}
+                            className="h-8 text-xs focus-visible:ring-1"
+                            autoFocus
+                          />
+                        ) : (
+                          <div className="max-h-[100px] overflow-y-auto text-xs whitespace-pre-wrap min-h-[24px] group-hover:bg-muted/30 rounded p-1 transition-colors">
+                            {row[col] === undefined || row[col] === null || String(row[col]).trim() === "" ? (
+                              <span className="text-muted-foreground/30 italic">더블클릭하여 입력...</span>
+                            ) : typeof row[col] === "object" ? (
+                              JSON.stringify(row[col])
+                            ) : (
+                              String(row[col])
+                            )}
+                          </div>
+                        )}
+                      </TableCell>
+                    );
+                  })}
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </div>
@@ -393,12 +457,24 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
       {/* Success Confirmation Modal */}
       {showSuccessModal && uploadStatus && (
         <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center animate-in fade-in duration-200">
-          <div className="bg-card border shadow-2xl rounded-xl max-w-sm w-full p-6 space-y-6 animate-in zoom-in-95 duration-300">
+          <div className="bg-card border shadow-2xl rounded-xl max-w-md w-full p-6 space-y-6 animate-in zoom-in-95 duration-300">
             <div className="flex flex-col items-center text-center space-y-3">
-              <div className="w-12 h-12 rounded-full bg-green-500/10 flex items-center justify-center text-green-600 animate-bounce">
-                <CheckCircle2 className="w-8 h-8" />
+              <div
+                className={`w-12 h-12 rounded-full flex items-center justify-center ${
+                  uploadStatus.failed > 0
+                    ? "bg-amber-500/10 text-amber-600"
+                    : "bg-green-500/10 text-green-600 animate-bounce"
+                }`}
+              >
+                {uploadStatus.failed > 0 ? (
+                  <AlertTriangle className="w-8 h-8 text-amber-600" />
+                ) : (
+                  <CheckCircle2 className="w-8 h-8" />
+                )}
               </div>
-              <h3 className="text-xl font-semibold tracking-tight text-foreground">전송 완료</h3>
+              <h3 className="text-xl font-semibold tracking-tight text-foreground">
+                {uploadStatus.failed > 0 ? "전송 완료 (부분 실패)" : "전송 완료"}
+              </h3>
               <p className="text-sm text-muted-foreground">
                 노션 데이터베이스로 대량 업로드가 완료되었습니다.
               </p>
@@ -415,29 +491,64 @@ export function PreviewTable({ data, onReset }: PreviewTableProps) {
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">실패</span>
-                <span className={`font-medium ${uploadStatus.failed > 0 ? "text-destructive" : "text-muted-foreground"}`}>
+                <span
+                  className={`font-medium ${
+                    uploadStatus.failed > 0 ? "text-destructive font-bold" : "text-muted-foreground"
+                  }`}
+                >
                   {uploadStatus.failed}건
                 </span>
               </div>
             </div>
 
+            {uploadStatus.failedItems && uploadStatus.failedItems.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-destructive">
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  <span>실패한 항목 목록 ({uploadStatus.failedItems.length}건)</span>
+                </div>
+                <div className="max-h-44 overflow-y-auto rounded-md border bg-destructive/5 p-3 space-y-2 text-xs">
+                  {uploadStatus.failedItems.map((item, i) => (
+                    <div
+                      key={i}
+                      className="border-b border-destructive/15 pb-2 last:border-0 last:pb-0"
+                    >
+                      <div className="font-medium text-foreground">
+                        #{item.index}행: <span className="font-semibold text-destructive">{item.title}</span>
+                      </div>
+                      <div className="text-muted-foreground text-[11px] break-all mt-0.5">
+                        원인: {item.error}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="flex flex-col gap-2 pt-2">
               <Button
                 onClick={() => {
                   setShowSuccessModal(false);
-                  onReset();
+                  if (uploadStatus.failed === 0) {
+                    onReset();
+                  }
                 }}
                 className="w-full shadow-lg"
               >
-                입력창으로 돌아가기
+                {uploadStatus.failed === 0 ? "입력창으로 돌아가기" : "확인 (테이블에서 실패 항목 수정)"}
               </Button>
-              <Button
-                variant="outline"
-                onClick={() => setShowSuccessModal(false)}
-                className="w-full"
-              >
-                닫기
-              </Button>
+              {uploadStatus.failed > 0 && (
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setShowSuccessModal(false);
+                    onReset();
+                  }}
+                  className="w-full text-xs text-muted-foreground"
+                >
+                  초기화하고 입력창으로 돌아가기
+                </Button>
+              )}
             </div>
           </div>
         </div>
