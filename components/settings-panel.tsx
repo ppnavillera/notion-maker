@@ -12,24 +12,73 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Bell, BellRing, BellOff } from "lucide-react";
+import {
+  getNotificationPermissionStatus,
+  requestNotificationPermission,
+  sendBrowserNotification,
+} from "@/lib/notification-service";
+import { toast } from "sonner";
 
-export function SettingsPanel() {
+interface SettingsPanelProps {
+  isQaMode?: boolean;
+}
+
+export function SettingsPanel({ isQaMode = false }: SettingsPanelProps) {
   const {
     notionKey,
     geminiKey,
     databaseId,
+    enableNotifications,
     setNotionKey,
     setGeminiKey,
     setDatabaseId,
+    setEnableNotifications,
   } = useAppStore();
   const [showNotion, setShowNotion] = useState(false);
   const [showGemini, setShowGemini] = useState(false);
+  const [permissionStatus, setPermissionStatus] = useState<
+    NotificationPermission | "unsupported"
+  >("default");
+  const [isQaModeState, setIsQaModeState] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+    setPermissionStatus(getNotificationPermissionStatus());
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("qa") === "true" || params.get("test") === "true" || params.has("qa") || params.has("test")) {
+        setIsQaModeState(true);
+      }
+    }
   }, []);
+
+  const isQa = isQaMode || isQaModeState;
+
+  const handleRequestPermission = async () => {
+    const status = await requestNotificationPermission();
+    setPermissionStatus(status);
+    if (status === "granted") {
+      toast.success("브라우저 알림 권한이 허용되었습니다!");
+      sendBrowserNotification("🔔 알림 설정 완료", {
+        body: "AI 구조화가 완료되면 이처럼 브라우저 알림이 발송됩니다.",
+      });
+    } else if (status === "denied") {
+      toast.error("알림 권한이 거부되었습니다. 브라우저 주소창 서류함/설정에서 권한을 변경해주세요.");
+    }
+  };
+
+  const handleTestNotification = () => {
+    if (permissionStatus !== "granted") {
+      toast.error("먼저 알림 권한을 허용해주세요.");
+      return;
+    }
+    sendBrowserNotification("🧪 테스트 알림", {
+      body: "AI 구조화가 완료되었을 때 표시되는 알림 예시입니다!",
+    });
+    toast.success("테스트 알림을 발송했습니다.");
+  };
 
   // Avoid hydration mismatch by rendering a skeleton or empty container that matches dimensions
   if (!mounted) {
@@ -123,6 +172,85 @@ export function SettingsPanel() {
           <p className="text-xs text-muted-foreground">
             Notion 데이터베이스 URL에서 복사하세요.
           </p>
+        </div>
+
+        {/* Notification Settings */}
+        <div className="space-y-2 pt-2 border-t">
+          <div className="flex items-center justify-between">
+            <Label className="flex items-center gap-1.5 text-xs font-semibold">
+              <Bell className="w-3.5 h-3.5 text-primary" />
+              작업 완료 브라우저 알림
+            </Label>
+            {permissionStatus === "granted" ? (
+              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold bg-emerald-500/15 px-2 py-0.5 rounded-full flex items-center gap-1 border border-emerald-500/30">
+                <BellRing className="w-3 h-3 text-emerald-500" /> 허용됨
+              </span>
+            ) : permissionStatus === "denied" ? (
+              <span className="text-[10px] text-rose-500 font-medium bg-rose-500/10 px-2 py-0.5 rounded-full flex items-center gap-1 border border-rose-500/20">
+                <BellOff className="w-3 h-3" /> 차단됨
+              </span>
+            ) : (
+              <span className="text-[10px] text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+                미설정
+              </span>
+            )}
+          </div>
+          
+          <p className="text-[11px] text-muted-foreground leading-snug">
+            다른 탭이나 프로그램을 이용 중일 때 AI 분석/노션 업로드가 끝나면 브라우저 알림으로 안내합니다.
+          </p>
+
+          <div className="flex items-center justify-between pt-1">
+            {permissionStatus !== "granted" ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full text-xs h-8 gap-1.5 border-primary/30 hover:bg-primary/5"
+                onClick={handleRequestPermission}
+              >
+                <BellRing className="w-3.5 h-3.5 text-primary" />
+                알림 권한 켜기
+              </Button>
+            ) : (
+              <div className="flex items-center justify-between w-full gap-2">
+                {isQa && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="flex-1 text-xs h-8 gap-1 border border-dashed border-amber-500/40 text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20"
+                    onClick={handleTestNotification}
+                  >
+                    <Bell className="w-3 h-3 text-amber-500" />
+                    🧪 테스트 알림
+                  </Button>
+                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className={`text-xs h-8 font-medium gap-1.5 transition-all ${
+                    isQa ? "px-3" : "w-full"
+                  } ${
+                    enableNotifications
+                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/40 hover:bg-emerald-500/25 shadow-sm"
+                      : "bg-muted/50 text-muted-foreground border-border hover:bg-muted"
+                  }`}
+                  onClick={() => setEnableNotifications(!enableNotifications)}
+                >
+                  {enableNotifications ? (
+                    <>
+                      <BellRing className="w-3.5 h-3.5 text-emerald-500 fill-emerald-500/20" />
+                      <span>알림 켜짐 (ON)</span>
+                    </>
+                  ) : (
+                    <>
+                      <BellOff className="w-3.5 h-3.5 text-muted-foreground/70" />
+                      <span>알림 꺼짐 (OFF)</span>
+                    </>
+                  )}
+                </Button>
+              </div>
+            )}
+          </div>
         </div>
       </CardContent>
     </Card>

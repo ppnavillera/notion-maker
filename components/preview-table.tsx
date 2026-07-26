@@ -29,6 +29,7 @@ import {
 } from "@/lib/notion-service";
 import { toast } from "sonner";
 import { useAppStore } from "@/lib/store";
+import { sendBrowserNotification } from "@/lib/notification-service";
 
 interface PreviewTableProps {
   data: any[];
@@ -37,7 +38,7 @@ interface PreviewTableProps {
 }
 
 export function PreviewTable({ data, onReset, isQaMode = false }: PreviewTableProps) {
-  const { notionKey, databaseId } = useAppStore();
+  const { notionKey, databaseId, enableNotifications } = useAppStore();
   const [schema, setSchema] = useState<NotionSchema | null>(null);
   const [isLoadingSchema, setIsLoadingSchema] = useState(false);
   const [mapping, setMapping] = useState<Record<string, string>>({});
@@ -281,6 +282,11 @@ export function PreviewTable({ data, onReset, isQaMode = false }: PreviewTablePr
         }
       }
       toast.success("🧪 QA 시뮬레이션 업로드가 완료되었습니다!");
+      if (enableNotifications) {
+        sendBrowserNotification("🚀 노션 업로드 완료!", {
+          body: `총 ${tableData.length}개 항목 업로드 완료되었습니다. 클릭하여 결과를 확인하세요.`,
+        });
+      }
       setShowSuccessModal(true);
       setIsUploading(false);
       return;
@@ -340,9 +346,19 @@ export function PreviewTable({ data, onReset, isQaMode = false }: PreviewTablePr
         }
       );
       toast.success("업로드가 완료되었습니다!");
+      if (enableNotifications) {
+        sendBrowserNotification("🚀 노션 업로드 완료!", {
+          body: `총 ${tableData.length}개 항목의 노션 데이터베이스 작성이 완료되었습니다.`,
+        });
+      }
       setShowSuccessModal(true);
     } catch (error: any) {
       toast.error(`업로드 중 치명적인 오류 발생: ${error.message || error}`);
+      if (enableNotifications) {
+        sendBrowserNotification("❌ 노션 업로드 실패", {
+          body: `업로드 중 오류가 발생했습니다: ${error.message || error}`,
+        });
+      }
     } finally {
       setIsUploading(false);
     }

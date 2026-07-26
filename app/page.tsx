@@ -10,10 +10,11 @@ import { Play, BookOpen } from "lucide-react";
 import { PromptViewerModal } from "@/components/prompt-viewer-modal";
 import { useAppStore } from "@/lib/store";
 import { analyzeTextWithGemini } from "@/lib/gemini-service";
+import { sendBrowserNotification } from "@/lib/notification-service";
 import { toast } from "sonner";
 
 export default function Home() {
-  const { geminiKey } = useAppStore();
+  const { geminiKey, enableNotifications } = useAppStore();
   const [inputText, setInputText] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [parsedData, setParsedData] = useState<any[] | null>(null);
@@ -30,71 +31,81 @@ export default function Home() {
   }, []);
 
   const handleLoadMockData = () => {
-    const mockData = [
-      {
-        "단어/표현": "procrastinate",
-        "발음": "/prəˈkræstɪneɪt/",
-        "의미1": "(v) (할 일을) 미루다, 꾸물거리다",
-        "의미2": "없음",
-        "예문": "Don't procrastinate on your homework.",
-        "자주 함께 쓰는 표현": "procrastinate on, tend to procrastinate",
-        "유의어": "delay, postpone, put off",
-        "원어민 사용 빈도": 4
-      },
-      {
-        "단어/표현": "meticulous",
-        "발음": "/məˈtɪkjələs/",
-        "의미1": "(adj) 꼼꼼한, 세심한",
-        "의미2": "없음",
-        "예문": "She is meticulous about her work.",
-        "자주 함께 쓰는 표현": "meticulous planning, meticulous attention",
-        "유의어": "thorough, precise, detailed",
-        "원어민 사용 빈도": 5
-      },
-      {
-        "단어/표현": "resilient",
-        "발음": "/rɪˈzɪliənt/",
-        "의미1": "(adj) 회복력 있는, 탄력 있는",
-        "의미2": "없음",
-        "예문": "Children are remarkably resilient.",
-        "자주 함께 쓰는 표현": "resilient spirit, highly resilient",
-        "유의어": "tough, adaptable, strong",
-        "원어민 사용 빈도": 4
-      },
-      {
-        "단어/표현": "ubiquitous",
-        "발음": "/juːˈbɪkwɪtəs/",
-        "의미1": "(adj) 어디에나 있는, 흔한",
-        "의미2": "없음",
-        "예문": "Smartphones have become ubiquitous in daily life.",
-        "자주 함께 쓰는 표현": "ubiquitous presence, increasingly ubiquitous",
-        "유의어": "omnipresent, pervasive, universal",
-        "원어민 사용 빈도": 3
-      },
-      {
-        "단어/표현": "empathy",
-        "발음": "/ˈempəθi/",
-        "의미1": "(n) 공감, 감정이입",
-        "의미2": "없음",
-        "예문": "He showed great empathy toward the victims.",
-        "자주 함께 쓰는 표현": "deep empathy, feel empathy for",
-        "유의어": "compassion, sympathy, understanding",
-        "원어민 사용 빈도": 5
-      },
-      {
-        "단어/표현": "pragmatic",
-        "발음": "/præɡˈmætɪk/",
-        "의미1": "(adj) 실용적인, 현실적인",
-        "의미2": "없음",
-        "예문": "We need a pragmatic approach to this problem.",
-        "자주 함께 쓰는 표현": "pragmatic approach, pragmatic solution",
-        "유의어": "practical, realistic, sensible",
-        "원어민 사용 빈도": 4
-      }
-    ];
+    setIsAnalyzing(true);
+    setTimeout(() => {
+      const mockData = [
+        {
+          "단어/표현": "procrastinate",
+          "발음": "/prəˈkræstɪneɪt/",
+          "의미1": "(v) (할 일을) 미루다, 꾸물거리다",
+          "의미2": "없음",
+          "예문": "Don't procrastinate on your homework.",
+          "자주 함께 쓰는 표현": "procrastinate on, tend to procrastinate",
+          "유의어": "delay, postpone, put off",
+          "원어민 사용 빈도": 4
+        },
+        {
+          "단어/표현": "meticulous",
+          "발음": "/məˈtɪkjələs/",
+          "의미1": "(adj) 꼼꼼한, 세심한",
+          "의미2": "없음",
+          "예문": "She is meticulous about her work.",
+          "자주 함께 쓰는 표현": "meticulous planning, meticulous attention",
+          "유의어": "thorough, precise, detailed",
+          "원어민 사용 빈도": 5
+        },
+        {
+          "단어/표현": "resilient",
+          "발음": "/rɪˈzɪliənt/",
+          "의미1": "(adj) 회복력 있는, 탄력 있는",
+          "의미2": "없음",
+          "예문": "Children are remarkably resilient.",
+          "자주 함께 쓰는 표현": "resilient spirit, highly resilient",
+          "유의어": "tough, adaptable, strong",
+          "원어민 사용 빈도": 4
+        },
+        {
+          "단어/표현": "ubiquitous",
+          "발음": "/juːˈbɪkwɪtəs/",
+          "의미1": "(adj) 어디에나 있는, 흔한",
+          "의미2": "없음",
+          "예문": "Smartphones have become ubiquitous in daily life.",
+          "자주 함께 쓰는 표현": "ubiquitous presence, increasingly ubiquitous",
+          "유의어": "omnipresent, pervasive, universal",
+          "원어민 사용 빈도": 3
+        },
+        {
+          "단어/표현": "empathy",
+          "발음": "/ˈempəθi/",
+          "의미1": "(n) 공감, 감정이입",
+          "의미2": "없음",
+          "예문": "He showed great empathy toward the victims.",
+          "자주 함께 쓰는 표현": "deep empathy, feel empathy for",
+          "유의어": "compassion, sympathy, understanding",
+          "원어민 사용 빈도": 5
+        },
+        {
+          "단어/표현": "pragmatic",
+          "발음": "/præɡˈmætɪk/",
+          "의미1": "(adj) 실용적인, 현실적인",
+          "의미2": "없음",
+          "예문": "We need a pragmatic approach to this problem.",
+          "자주 함께 쓰는 표현": "pragmatic approach, pragmatic solution",
+          "유의어": "practical, realistic, sensible",
+          "원어민 사용 빈도": 4
+        }
+      ];
 
-    setParsedData(mockData);
-    toast.success("🧪 QA용 샘플 데이터가 로드되었습니다!");
+      setParsedData(mockData);
+      setIsAnalyzing(false);
+      toast.success("🧪 QA용 샘플 데이터가 로드되었습니다!");
+
+      if (enableNotifications) {
+        sendBrowserNotification("✨ AI 구조화 완료!", {
+          body: `${mockData.length}개의 항목 생성이 완료되었습니다. 클릭하여 결과를 확인하세요.`,
+        });
+      }
+    }, 3000);
   };
 
   const handleAnalyze = async () => {
@@ -109,8 +120,19 @@ export default function Home() {
       const result = await analyzeTextWithGemini(inputText, geminiKey);
       setParsedData(result);
       toast.success("분석 완료! 매핑 테이블을 확인하세요.");
+
+      if (enableNotifications) {
+        sendBrowserNotification("✨ AI 구조화 완료!", {
+          body: `${result?.length || 0}개의 항목 생성이 완료되었습니다. 클릭하여 결과를 확인하세요.`,
+        });
+      }
     } catch (error: any) {
       toast.error(`분석 실패: ${error.message}`);
+      if (enableNotifications) {
+        sendBrowserNotification("❌ AI 구조화 실패", {
+          body: `에러가 발생했습니다: ${error.message}`,
+        });
+      }
     } finally {
       setIsAnalyzing(false);
     }
@@ -126,14 +148,15 @@ export default function Home() {
           </h1>
           <p className="text-xs text-muted-foreground">AI Bulk Importer</p>
         </div>
-        <SettingsPanel />
+        <SettingsPanel isQaMode={isQaMode} />
         {isQaMode && (
           <Button 
             variant="outline" 
             className="w-full gap-2 border-dashed border-amber-500/50 text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 text-xs h-9"
             onClick={handleLoadMockData}
+            disabled={isAnalyzing}
           >
-            🧪 QA 샘플 바로 불러오기
+            {isAnalyzing ? "분석 중 (3초)..." : "🧪 QA 샘플 바로 불러오기"}
           </Button>
         )}
         <Button 
@@ -214,9 +237,10 @@ export default function Home() {
                         variant="outline"
                         size="lg"
                         onClick={handleLoadMockData}
+                        disabled={isAnalyzing}
                         className="gap-2 border-dashed border-amber-500/50 text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 shadow-md"
                       >
-                        🧪 QA 샘플 바로 불러오기 (API 필요없음)
+                        {isAnalyzing ? "분석 중 (3초 시뮬레이션)..." : "🧪 QA 샘플 바로 불러오기 (API 필요없음)"}
                       </Button>
                     )}
                     <Button
