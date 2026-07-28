@@ -93,19 +93,159 @@ export default function Home() {
           "자주 함께 쓰는 표현": "pragmatic approach, pragmatic solution",
           "유의어": "practical, realistic, sensible",
           "원어민 사용 빈도": 4
+        },
+        {
+          "단어/표현": "serendipity",
+          "발음": "/ˌserənˈdɪpəti/",
+          "의미1": "(n) 뜻밖의 행운, 우연한 발견",
+          "의미2": "없음",
+          "예문": "Finding this rare book was pure serendipity.",
+          "자주 함께 쓰는 표현": "happy serendipity, pure serendipity",
+          "유의어": "fluke, chance, coincidence",
+          "원어민 사용 빈도": 3
+        },
+        {
+          "단어/표현": "ephemeral",
+          "발음": "/ɪˈfemərəl/",
+          "의미1": "(adj) 덧없는, 단명하는, 일시적인",
+          "의미2": "없음",
+          "예문": "Fame in the digital age is often ephemeral.",
+          "자주 함께 쓰는 표현": "ephemeral nature, ephemeral joy",
+          "유의어": "transient, fleeting, short-lived",
+          "원어민 사용 빈도": 2
+        },
+        {
+          "단어/표현": "candid",
+          "발음": "/ˈkændɪd/",
+          "의미1": "(adj) 솔직한, 있는 그대로의",
+          "의미2": "없음",
+          "예문": "Thank you for your candid opinion.",
+          "자주 함께 쓰는 표현": "candid view, candid feedback, candid camera",
+          "유의어": "frank, honest, straightforward",
+          "원어민 사용 빈도": 4
+        },
+        {
+          "단어/표현": "eloquent",
+          "발음": "/ˈeləkwənt/",
+          "의미1": "(adj) 웅변의, 유창한, 감동적인",
+          "의미2": "없음",
+          "예문": "She gave an eloquent speech on human rights.",
+          "자주 함께 쓰는 표현": "eloquent speaker, eloquent testimony",
+          "유의어": "articulate, persuasive, expressive",
+          "원어민 사용 빈도": 4
+        },
+        {
+          "단어/표현": "fastidious",
+          "발음": "/fæˈstɪdiəs/",
+          "의미1": "(adj) 세심한, 까다로운",
+          "의미2": "없음",
+          "예문": "He is fastidious about personal hygiene.",
+          "자주 함께 쓰는 표현": "fastidious attention, fastidious taste",
+          "유의어": "fussy, meticulous, demanding",
+          "원어민 사용 빈도": 2
+        },
+        {
+          "단어/표현": "gregarious",
+          "발음": "/ɡrɪˈɡeəriəs/",
+          "의미1": "(adj) 사교적인, 남과 어울리기 좋아하는",
+          "의미2": "없음",
+          "예문": "She is a warm and gregarious person.",
+          "자주 함께 쓰는 표현": "gregarious personality, gregarious nature",
+          "유의어": "sociable, outgoing, friendly",
+          "원어민 사용 빈도": 3
+        },
+        {
+          "단어/표현": "lucrative",
+          "발음": "/ˈluːkrətɪv/",
+          "의미1": "(adj) 수익성이 좋은, 돈벌이가 되는",
+          "의미2": "없음",
+          "예문": "It proved to be a lucrative business opportunity.",
+          "자주 함께 쓰는 표현": "lucrative business, lucrative contract",
+          "유의어": "profitable, remunerative, gainful",
+          "원어민 사용 빈도": 4
+        },
+        {
+          "단어/표현": "nostalgic",
+          "발음": "/nɒˈstældʒɪk/",
+          "의미1": "(adj) 향수를 불러일으키는, 그리운",
+          "의미2": "없음",
+          "예문": "Listening to old songs makes me feel nostalgic.",
+          "자주 함께 쓰는 표현": "feel nostalgic, nostalgic feeling",
+          "유의어": "wistful, sentimental, longing",
+          "원어민 사용 빈도": 5
+        },
+        {
+          "단어/표현": "ostentatious",
+          "발음": "/ˌɒstenˈteɪʃəs/",
+          "의미1": "(adj) 과시하는, 과장된",
+          "의미2": "없음",
+          "예문": "They live in an ostentatious house on the hill.",
+          "자주 함께 쓰는 표현": "ostentatious display, ostentatious wealth",
+          "유의어": "showy, pretentious, flashy",
+          "원어민 사용 빈도": 2
+        },
+        {
+          "단어/표현": "quintessential",
+          "발음": "/ˌkwɪntɪˈsenʃl/",
+          "의미1": "(adj) 전형적인, 본질적인",
+          "의미2": "없음",
+          "예문": "He is the quintessential English gentleman.",
+          "자주 함께 쓰는 표현": "quintessential example, quintessential style",
+          "유의어": "archetypal, classic, typical",
+          "원어민 사용 빈도": 3
+        },
+        {
+          "단어/표현": "scrutinize",
+          "발음": "/ˈskruːtənaɪz/",
+          "의미1": "(v) 면밀히 조사하다, 정밀하게 살펴보다",
+          "의미2": "없음",
+          "예문": "The audit team will scrutinize every document.",
+          "자주 함께 쓰는 표현": "scrutinize closely, scrutinize details",
+          "유의어": "examine, inspect, analyze",
+          "원어민 사용 빈도": 4
+        },
+        {
+          "단어/표현": "tenacious",
+          "발음": "/təˈneɪʃəs/",
+          "의미1": "(adj) 집요한, 완강한, 끈기 있는",
+          "의미2": "없음",
+          "예문": "She has a tenacious grip on her principles.",
+          "자주 함께 쓰는 표현": "tenacious effort, tenacious spirit",
+          "유의어": "persistent, determined, stubborn",
+          "원어민 사용 빈도": 3
+        },
+        {
+          "단어/표현": "vindicate",
+          "발음": "/ˈvɪndɪkeɪt/",
+          "의미1": "(v) 무죄를 입증하다, 정당함을 증명하다",
+          "의미2": "없음",
+          "예문": "The new evidence helped vindicate his reputation.",
+          "자주 함께 쓰는 표현": "vindicate ones claim, fully vindicated",
+          "유의어": "exonerate, justify, acquit",
+          "원어민 사용 빈도": 3
+        },
+        {
+          "단어/표현": "zealous",
+          "발음": "/ˈzeləs/",
+          "의미1": "(adj) 열성적인, 열렬한",
+          "의미2": "없음",
+          "예문": "He is a zealous supporter of environmental causes.",
+          "자주 함께 쓰는 표현": "zealous advocate, overly zealous",
+          "유의어": "passionate, enthusiastic, ardent",
+          "원어민 사용 빈도": 3
         }
       ];
 
       setParsedData(mockData);
       setIsAnalyzing(false);
-      toast.success("🧪 QA용 샘플 데이터가 로드되었습니다!");
+      toast.success("🧪 20개 샘플 데이터가 로드되었습니다!");
 
       if (enableNotifications) {
         sendBrowserNotification("✨ AI 구조화 완료!", {
           body: `${mockData.length}개의 항목 생성이 완료되었습니다. 클릭하여 결과를 확인하세요.`,
         });
       }
-    }, 3000);
+    }, 1500);
   };
 
   const handleAnalyze = async () => {
@@ -156,7 +296,7 @@ export default function Home() {
             onClick={handleLoadMockData}
             disabled={isAnalyzing}
           >
-            {isAnalyzing ? "분석 중 (3초)..." : "🧪 QA 샘플 바로 불러오기"}
+            {isAnalyzing ? "데이터 생성 중..." : "🧪 20개 샘플 데이터 불러오기"}
           </Button>
         )}
         <Button 
@@ -240,7 +380,7 @@ export default function Home() {
                         disabled={isAnalyzing}
                         className="gap-2 border-dashed border-amber-500/50 text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 shadow-md"
                       >
-                        {isAnalyzing ? "분석 중 (3초 시뮬레이션)..." : "🧪 QA 샘플 바로 불러오기 (API 필요없음)"}
+                        {isAnalyzing ? "데이터 생성 중..." : "🧪 20개 샘플 불러오기 (테스트용)"}
                       </Button>
                     )}
                     <Button
