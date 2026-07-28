@@ -21,7 +21,7 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, Loader2, UploadCloud, Trash2, Plus, AlertTriangle, XCircle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   getDatabaseSchema,
   bulkUploadToNotion,
@@ -199,8 +199,9 @@ export function PreviewTable({ data, onReset, isQaMode = false }: PreviewTablePr
     setEditingCell(null);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
       saveEdit();
     } else if (e.key === "Escape") {
       setEditingCell(null);
@@ -531,14 +532,19 @@ export function PreviewTable({ data, onReset, isQaMode = false }: PreviewTablePr
                         onDoubleClick={() => !isUploading && startEditing(idx, col, row[col])}
                       >
                         {isEditing ? (
-                          <Input
-                            value={editValue}
-                            onChange={(e) => setEditValue(e.target.value)}
-                            onBlur={saveEdit}
-                            onKeyDown={handleKeyDown}
-                            className="h-8 text-xs focus-visible:ring-1"
-                            autoFocus
-                          />
+                          <div className="space-y-1">
+                            <Textarea
+                              value={editValue}
+                              onChange={(e) => setEditValue(e.target.value)}
+                              onBlur={saveEdit}
+                              onKeyDown={handleKeyDown}
+                              className="min-h-[80px] text-xs focus-visible:ring-1 resize-y p-2 leading-relaxed"
+                              autoFocus
+                            />
+                            <div className="text-[10px] text-muted-foreground/60 text-right select-none">
+                              Enter: 저장 | Shift+Enter: 줄바꿈
+                            </div>
+                          </div>
                         ) : (
                           <div className="max-h-[100px] overflow-y-auto text-xs whitespace-pre-wrap min-h-[24px] group-hover:bg-muted/30 rounded p-1 transition-colors">
                             {row[col] === undefined || row[col] === null || String(row[col]).trim() === "" ? (
