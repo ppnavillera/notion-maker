@@ -12,7 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Eye, EyeOff, Bell, BellRing, BellOff } from "lucide-react";
+import { Eye, EyeOff, Bell, BellRing, BellOff, Copy, Check } from "lucide-react";
 import {
   getNotificationPermissionStatus,
   requestNotificationPermission,
@@ -37,11 +37,27 @@ export function SettingsPanel({ isQaMode = false }: SettingsPanelProps) {
   } = useAppStore();
   const [showNotion, setShowNotion] = useState(false);
   const [showGemini, setShowGemini] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
   const [permissionStatus, setPermissionStatus] = useState<
     NotificationPermission | "unsupported"
   >("default");
   const [isQaModeState, setIsQaModeState] = useState(false);
   const [mounted, setMounted] = useState(false);
+
+  const handleCopy = async (text: string, label: string, keyName: string) => {
+    if (!text) {
+      toast.error(`${label}이(가) 비어 있습니다.`);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(`${label}이(가) 클립보드에 복사되었습니다.`);
+      setCopiedField(keyName);
+      setTimeout(() => setCopiedField(null), 2000);
+    } catch {
+      toast.error("복사에 실패했습니다.");
+    }
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -120,19 +136,38 @@ export function SettingsPanel({ isQaMode = false }: SettingsPanelProps) {
               value={notionKey}
               onChange={(e) => setNotionKey(e.target.value)}
               placeholder="secret_..."
+              className="pr-16"
             />
-            <Button
-              variant="ghost"
-              size="icon"
-              className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-              onClick={() => setShowNotion(!showNotion)}
-            >
-              {showNotion ? (
-                <EyeOff className="h-4 w-4" />
-              ) : (
-                <Eye className="h-4 w-4" />
-              )}
-            </Button>
+            <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                onClick={() => handleCopy(notionKey, "Notion API Key", "notion")}
+                title="클립보드에 복사"
+              >
+                {copiedField === "notion" ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-500" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                onClick={() => setShowNotion(!showNotion)}
+                title={showNotion ? "숨기기" : "보기"}
+              >
+                {showNotion ? (
+                  <EyeOff className="h-3.5 w-3.5" />
+                ) : (
+                  <Eye className="h-3.5 w-3.5" />
+                )}
+              </Button>
+            </div>
           </div>
         </div>
 
@@ -145,30 +180,68 @@ export function SettingsPanel({ isQaMode = false }: SettingsPanelProps) {
               value={geminiKey}
               onChange={(e) => setGeminiKey(e.target.value)}
               placeholder="AIza..."
+              className="pr-16"
             />
-            <Button
-              variant="ghost"
-              size="icon"
-              className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-              onClick={() => setShowGemini(!showGemini)}
-            >
-              {showGemini ? (
-                <EyeOff className="h-4 w-4" />
-              ) : (
-                <Eye className="h-4 w-4" />
-              )}
-            </Button>
+            <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                onClick={() => handleCopy(geminiKey, "Gemini API Key", "gemini")}
+                title="클립보드에 복사"
+              >
+                {copiedField === "gemini" ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-500" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                onClick={() => setShowGemini(!showGemini)}
+                title={showGemini ? "숨기기" : "보기"}
+              >
+                {showGemini ? (
+                  <EyeOff className="h-3.5 w-3.5" />
+                ) : (
+                  <Eye className="h-3.5 w-3.5" />
+                )}
+              </Button>
+            </div>
           </div>
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="databaseId">Database ID</Label>
-          <Input
-            id="databaseId"
-            value={databaseId}
-            onChange={(e) => setDatabaseId(e.target.value)}
-            placeholder="32 character hex string"
-          />
+          <div className="relative">
+            <Input
+              id="databaseId"
+              value={databaseId}
+              onChange={(e) => setDatabaseId(e.target.value)}
+              placeholder="32 character hex string"
+              className="pr-9"
+            />
+            <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                onClick={() => handleCopy(databaseId, "Database ID", "database")}
+                title="클립보드에 복사"
+              >
+                {copiedField === "database" ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-500" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+              </Button>
+            </div>
+          </div>
           <p className="text-xs text-muted-foreground">
             Notion 데이터베이스 URL에서 복사하세요.
           </p>
