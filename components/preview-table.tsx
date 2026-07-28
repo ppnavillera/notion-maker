@@ -368,8 +368,8 @@ export function PreviewTable({ data, onReset, isQaMode = false }: PreviewTablePr
   if (tableData.length === 0 && data.length === 0) return null;
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 gap-4">
-      <div className="flex justify-between items-center bg-muted/20 p-4 rounded-lg border">
+    <div className="flex flex-col flex-1 min-h-0 gap-4 h-full">
+      <div className="flex justify-between items-center bg-muted/20 p-4 rounded-lg border shrink-0">
         <div className="flex items-center gap-2 flex-wrap">
           <Button
             variant="outline"
@@ -440,8 +440,8 @@ export function PreviewTable({ data, onReset, isQaMode = false }: PreviewTablePr
         </Alert>
       )}
 
-      <div className="border rounded-md relative overflow-hidden">
-        <Table containerClassName="max-h-[600px] overflow-auto">
+      <div className="border rounded-md relative overflow-hidden flex-1 min-h-0 flex flex-col">
+        <Table containerClassName="flex-1 overflow-auto h-full">
           <TableHeader className="sticky top-0 z-20 bg-background shadow-sm border-b">
             <TableRow className="bg-background hover:bg-background">
               {/* Actions Header */}
