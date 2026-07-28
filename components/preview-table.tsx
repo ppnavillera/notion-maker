@@ -440,14 +440,14 @@ export function PreviewTable({ data, onReset, isQaMode = false }: PreviewTablePr
         </Alert>
       )}
 
-      <div className="flex-1 min-h-0 border rounded-md overflow-auto relative">
-        <Table>
-          <TableHeader className="sticky top-0 bg-background z-10">
-            <TableRow>
+      <div className="border rounded-md relative overflow-hidden">
+        <Table containerClassName="max-h-[600px] overflow-auto">
+          <TableHeader className="sticky top-0 z-20 bg-background shadow-sm border-b">
+            <TableRow className="bg-background hover:bg-background">
               {/* Actions Header */}
-              <TableHead className="w-[60px] text-center">작업</TableHead>
+              <TableHead className="w-[60px] text-center sticky top-0 z-20 bg-background border-b">작업</TableHead>
               {columns.map((col) => (
-                <TableHead key={col} className="min-w-[200px]">
+                <TableHead key={col} className="min-w-[200px] sticky top-0 z-20 bg-background border-b">
                   <div className="flex flex-col gap-2 py-2">
                     <span className="font-semibold">{col}</span>
                     {schema ? (
